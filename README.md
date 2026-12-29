@@ -62,3 +62,7 @@ Training downloads the [IAM line dataset](https://huggingface.co/datasets/Teklia
 ## Data
 
 The IAM Handwriting Database is by U.-V. Marti and H. Bunke (*The IAM-database: an English sentence database for offline handwriting recognition*, IJDAR, 2002). It is not included here. Check its [terms of use](https://fki.tic.heia-fr.ch/databases/iam-handwriting-database) before you use it.
+
+## License
+
+The code is under the [MIT License](LICENSE). The IAM data and the TrOCR weights have their own terms.

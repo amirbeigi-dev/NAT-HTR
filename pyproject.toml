@@ -7,6 +7,7 @@ name = "nathtr"
 version = "0.1.0"
 description = "Non-autoregressive handwritten text recognition with multi-exit CTC"
 readme = "README.md"
+license = { file = "LICENSE" }
 requires-python = ">=3.10"
 dependencies = [
     "torch>=2.3",
