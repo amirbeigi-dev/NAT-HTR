@@ -1,0 +1,72 @@
+import pytest
+import torch
+from conftest import tiny_encoder
+
+from nathtr import checkpoint
+from nathtr.data import LineDataset
+from nathtr.evaluate import evaluate, measure_speed
+from nathtr.model import EXITS, ViTCtcBaseline
+from nathtr.predict import predict
+
+
+@pytest.fixture
+def batch(rows, collate):
+    data = LineDataset(rows)
+    return collate([data[i] for i in range(4)])
+
+
+def test_every_exit_has_the_expected_shape(model, batch, vocab):
+    out = model.eval()(batch.pixel_values, batch.image_widths)
+    for key in EXITS.values():
+        assert out[key].shape == (4, 48, len(vocab))
+    assert out["input_lengths"].tolist() == [18, 24, 30, 36]
+
+
+def test_correction_branch_is_off_at_alpha_zero(model, batch):
+    model.eval()
+    off = model(batch.pixel_values, batch.image_widths, 0.0)
+    on = model(batch.pixel_values, batch.image_widths, 1.0)
+    assert torch.equal(off["ctc_logits"], off["base_logits"])
+    assert not torch.equal(on["ctc_logits"], on["base_logits"])
+
+
+def test_oracle_is_never_worse_than_an_exit(model, batch, vocab):
+    result = evaluate(model, [batch], vocab, "cpu")
+    assert result["lines"] == 4
+    assert all(result["oracle"]["cer"] <= result[name]["cer"] for name in EXITS)
+
+
+def test_checkpoint_loads_averaged_weights(model, vocab, data_cfg, tmp_path):
+    ema = checkpoint.Ema(model, 0.9)
+    ema.shadow["q1_head.bias"].fill_(7.0)
+    checkpoint.save(tmp_path / "m.pt", model, ema, vocab, data_cfg)
+    loaded, loaded_vocab, loaded_cfg = checkpoint.load(tmp_path / "m.pt", encoder=tiny_encoder())
+    assert torch.all(loaded.q1_head.bias == 7.0)
+    assert torch.equal(loaded.q2_head.weight, model.q2_head.weight)
+    assert loaded_vocab.char_to_id == vocab.char_to_id
+    assert loaded_cfg == data_cfg
+
+
+def test_ema_context_restores_live_weights(model):
+    ema = checkpoint.Ema(model, 0.9)
+    ema.shadow["q1_head.bias"].fill_(7.0)
+    before = model.q1_head.bias.detach().clone()
+    with ema.applied(model):
+        assert torch.all(model.q1_head.bias == 7.0)
+    assert torch.equal(model.q1_head.bias, before)
+
+
+def test_predict_returns_one_string_per_image(model, vocab, data_cfg, rows):
+    texts = predict(model.eval(), vocab, data_cfg, [r["image"] for r in rows])
+    assert len(texts) == 4 and all(isinstance(t, str) for t in texts)
+
+
+def test_speed_needs_measured_batches(batch):
+    assert measure_speed(lambda b: None, [batch] * 3, "cpu", warmup=1)["images"] == 8
+    with pytest.raises(ValueError):
+        measure_speed(lambda b: None, [batch], "cpu", warmup=1)
+
+
+def test_baseline_shape():
+    out = ViTCtcBaseline(9, encoder=tiny_encoder())(torch.zeros(2, 3, 32, 32))
+    assert out["logits"].shape == (2, 4, 9)
