@@ -4,6 +4,11 @@ A handwriting recognition model for single text lines. It keeps the image encode
 
 I built it for a deep learning course to find out how much accuracy this trade costs and how much time it saves.
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="results/comparison-dark.png">
+  <img src="results/comparison-light.png" alt="NAT-HTR: 6.44% character error rate, 16.4 ms per image. TrOCR: 4.72%, 63.0 ms.">
+</picture>
+
 ## Results
 
 IAM test set, 2,915 lines, greedy decoding:
