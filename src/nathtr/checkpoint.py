@@ -6,11 +6,12 @@ from contextlib import contextmanager
 from dataclasses import asdict
 from pathlib import Path
 
+import numpy as np
 import torch
 from torch import nn
 
 from .config import DataConfig, ModelConfig, from_dict
-from .model import NatHtr
+from .model import NatHtr, empty_trocr_encoder
 from .text import CharVocab
 
 
@@ -66,19 +67,61 @@ def save(path: str | Path, model: NatHtr, ema: Ema, vocab: CharVocab, data_cfg: 
     )
 
 
+# Names that the transformers library changed inside its image encoder.
+ENCODER_RENAMES = (
+    ("encoder.encoder.layer.", "encoder.layers."),
+    (".attention.attention.query.", ".attention.q_proj."),
+    (".attention.attention.key.", ".attention.k_proj."),
+    (".attention.attention.value.", ".attention.v_proj."),
+    (".attention.output.dense.", ".attention.o_proj."),
+    (".intermediate.dense.", ".mlp.fc1."),
+    (".output.dense.", ".mlp.fc2."),
+)
+
+
+def _current_name(name: str) -> str:
+    if name.startswith("encoder."):
+        for old, new in ENCODER_RENAMES:
+            name = name.replace(old, new)
+    return name
+
+
+def _match_names(state: dict, model: nn.Module) -> dict:
+    """Give the weights the names used by the installed transformers version, older or newer."""
+    installed = {_current_name(name): name for name in model.state_dict()}
+    return {installed.get(_current_name(name), name): value for name, value in state.items()}
+
+
+def _numpy_scalars() -> list:
+    """What the training history in the original notebooks may contain besides plain numbers."""
+    scalar = np.float64(0).__reduce__()[0]
+    names = ("numpy._core.multiarray.scalar", "numpy.core.multiarray.scalar")
+    kinds = (np.float64, np.float32, np.int64)
+    return [(scalar, name) for name in names] + [np.dtype] + [type(np.dtype(kind)) for kind in kinds]
+
+
 def load(path: str | Path, encoder: nn.Module | None = None) -> tuple[NatHtr, CharVocab, DataConfig]:
     """Load a model with its averaged weights.
 
-    Reads checkpoints written by this package and by the original notebooks.
+    Reads checkpoints written by this package, by the original notebooks and by ``export``.
     """
-    data = torch.load(path, map_location="cpu", weights_only=True)
+    with torch.serialization.safe_globals(_numpy_scalars()):
+        data = torch.load(path, map_location="cpu", weights_only=True)
     state = dict(data["model"])
     state.update(data.get("ema") or {})
     vocab = CharVocab(data["char_to_id"])
     if state["final_head.weight"].size(0) != len(vocab):
         raise ValueError("checkpoint vocabulary does not match its output layer")
-    model = NatHtr(
-        from_dict(ModelConfig, data["config"]), len(vocab), state["bpe_final_head.weight"].size(0), encoder
-    )
-    model.load_state_dict(state)
+    model_cfg = from_dict(ModelConfig, data["config"])
+    if encoder is None:
+        encoder = empty_trocr_encoder(model_cfg.trocr_name)
+    model = NatHtr(model_cfg, len(vocab), state["bpe_final_head.weight"].size(0), encoder)
+    model.load_state_dict(_match_names(state, model))
     return model.eval(), vocab, from_dict(DataConfig, data["config"])
+
+
+def export(model: NatHtr, vocab: CharVocab, data_cfg: DataConfig, path: str | Path) -> None:
+    """Write only what is needed to read text, in half precision. Much smaller than a training checkpoint."""
+    state = {k: v.half() if v.is_floating_point() else v for k, v in model.state_dict().items()}
+    config = {**asdict(model.cfg), **asdict(data_cfg)}
+    torch.save({"model": state, "char_to_id": vocab.char_to_id, "config": config}, path)

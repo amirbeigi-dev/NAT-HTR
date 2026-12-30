@@ -20,6 +20,7 @@ dependencies = [
 
 [project.optional-dependencies]
 dev = ["pytest>=8", "ruff>=0.6"]
+demo = ["gradio>=5"]
 
 [tool.setuptools.packages.find]
 where = ["src"]

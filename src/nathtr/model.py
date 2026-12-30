@@ -30,6 +30,13 @@ def load_trocr_encoder(name: str) -> nn.Module:
     return VisionEncoderDecoderModel.from_pretrained(name).encoder
 
 
+def empty_trocr_encoder(name: str) -> nn.Module:
+    """The same encoder without its weights, for loading a trained NAT-HTR over it."""
+    from transformers import AutoConfig, AutoModel
+
+    return AutoModel.from_config(AutoConfig.from_pretrained(name).encoder)
+
+
 class TemporalConvBlock(nn.Module):
     def __init__(self, channels: int, kernel: int = 5, dropout: float = 0.1):
         super().__init__()

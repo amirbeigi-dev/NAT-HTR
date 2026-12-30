@@ -74,6 +74,13 @@ python -m nathtr.predict runs/nat_htr/highres.pt line.png
 
 Training downloads the [IAM line dataset](https://huggingface.co/datasets/Teklia/IAM-line) and the TrOCR weights from Hugging Face. Trained NAT-HTR weights are not included yet.
 
+With a trained checkpoint, this opens a page where you upload a line and see what NAT-HTR and TrOCR read:
+
+```bash
+pip install -e ".[demo]"
+python -m nathtr.demo runs/nat_htr/highres.pt --compare
+```
+
 ## Limitations
 
 - The TrOCR encoder had already been fine-tuned on IAM before this project, so the results do not show how the model would do on other handwriting.

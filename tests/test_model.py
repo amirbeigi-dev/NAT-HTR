@@ -1,5 +1,7 @@
+from dataclasses import asdict
 from types import SimpleNamespace
 
+import numpy as np
 import pytest
 import torch
 from conftest import tiny_encoder
@@ -7,6 +9,7 @@ from conftest import tiny_encoder
 from nathtr import checkpoint
 from nathtr.benchmark import compare
 from nathtr.data import LineDataset
+from nathtr.demo import app
 from nathtr.evaluate import evaluate, measure_speed
 from nathtr.model import EXITS, ViTCtcBaseline
 from nathtr.predict import predict
@@ -48,6 +51,49 @@ def test_checkpoint_loads_averaged_weights(model, vocab, data_cfg, tmp_path):
     assert torch.equal(loaded.q2_head.weight, model.q2_head.weight)
     assert loaded_vocab.char_to_id == vocab.char_to_id
     assert loaded_cfg == data_cfg
+
+
+def test_original_notebook_checkpoint_loads(model, vocab, data_cfg, tmp_path):
+    """Older encoder names, and NumPy numbers in the training history."""
+    old_names = {}
+    for name, value in model.state_dict().items():
+        if name.startswith("encoder."):
+            for old, new in reversed(checkpoint.ENCODER_RENAMES):
+                name = name.replace(new, old)
+        old_names[name] = value
+    path = tmp_path / "notebook.pt"
+    history = [{"cer": np.float64(0.5), "loss": np.float32(1)}]
+    torch.save(
+        {"model": old_names, "ema": {}, "history": history, "char_to_id": vocab.char_to_id,
+         "config": {**asdict(model.cfg), **asdict(data_cfg), "epochs": 120}},
+        path,
+    )
+    loaded, _, _ = checkpoint.load(path, encoder=tiny_encoder())
+    for name, value in model.state_dict().items():
+        assert torch.equal(loaded.state_dict()[name], value), name
+
+
+def test_exported_weights_give_nearly_the_same_output(model, batch, vocab, data_cfg, tmp_path):
+    checkpoint.export(model, vocab, data_cfg, tmp_path / "small.pt")
+    loaded, loaded_vocab, cfg = checkpoint.load(tmp_path / "small.pt", encoder=tiny_encoder())
+    assert next(loaded.parameters()).dtype == torch.float32
+    assert loaded_vocab.char_to_id == vocab.char_to_id and cfg == data_cfg
+    expected = model.eval()(batch.pixel_values, batch.image_widths)["ctc_logits"]
+    actual = loaded(batch.pixel_values, batch.image_widths)["ctc_logits"]
+    assert torch.allclose(actual, expected, atol=0.01)
+
+
+def test_demo_reads_an_image_and_accepts_none(model, vocab, data_cfg, rows):
+    read = app(model.eval(), vocab, data_cfg)
+    assert read(None) == ("", "")
+    text, note = read(rows[0]["image"].convert("RGBA"))
+    assert isinstance(text, str) and note.endswith("ms")
+
+
+def test_demo_compares_two_readers(model, vocab, data_cfg, rows):
+    read = app(model.eval(), vocab, data_cfg, other=lambda image: "the cat")
+    assert read(None) == ("", "", "", "")
+    assert read(rows[0]["image"])[2] == "the cat"
 
 
 def test_ema_context_restores_live_weights(model):
