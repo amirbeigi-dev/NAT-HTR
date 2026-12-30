@@ -2,11 +2,11 @@
 
 A handwriting recognition model for single text lines. It keeps the image encoder from [TrOCR](https://huggingface.co/microsoft/trocr-base-handwritten) and replaces the decoder, which writes one token at a time, with CTC heads that read the whole line in one pass.
 
-I built it for a deep learning course to find out how much accuracy this trade costs and how much time it saves.
+I built it for a deep learning course to find out what this trade costs in accuracy and saves in time.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="results/comparison-dark.png">
-  <img src="results/comparison-light.png" alt="NAT-HTR: 6.44% character error rate, 16.4 ms per image. TrOCR: 4.72%, 63.0 ms.">
+  <img src="results/comparison-light.png" alt="NAT-HTR: 6.44% character error rate, 16.4 ms per image. TrOCR with its decoder cache off: 4.72%, 63.0 ms.">
 </picture>
 
 ## Results
@@ -15,11 +15,15 @@ IAM test set, 2,915 lines, greedy decoding:
 
 | Model | Character error rate | Word error rate | Time per image |
 | --- | ---: | ---: | ---: |
-| TrOCR base, handwritten | 4.72% | 11.63% | 63.0 ms |
+| TrOCR base, handwritten (cache off) | 4.72% | 11.63% | 63.0 ms |
 | **NAT-HTR V3.1** | **6.44%** | **22.06%** | **16.4 ms** |
 | ViT + one CTC head | 13.73% | 42.49% | not measured the same way |
 
-NAT-HTR was about 3.8 times faster than TrOCR and made more mistakes, especially at word level. Times were measured on an NVIDIA L4 over 200 images in batches of 4, with TrOCR's default generation settings. The numbers come from the [original notebooks](notebooks/); all of them are in [`results/reported.json`](results/reported.json).
+NAT-HTR makes more mistakes than TrOCR, especially at word level.
+
+**The two times are not a fair speed comparison yet.** They were measured on an NVIDIA L4 over 200 images in batches of 4, with TrOCR's published settings. Those settings turn its decoder cache off, so it repeats work for every token. With the cache on, the gap will be smaller. `python -m nathtr.benchmark` times both settings; it has not been run on a GPU yet. You can [run it on Colab](https://colab.research.google.com/github/amirbeigi-dev/NAT-HTR/blob/main/notebooks/benchmark.ipynb).
+
+The numbers come from the [original notebooks](notebooks/); all of them are in [`results/reported.json`](results/reported.json).
 
 ## How it works
 
@@ -50,6 +54,7 @@ pytest
 
 python -m nathtr.train --output runs/nat_htr
 python -m nathtr.evaluate runs/nat_htr/highres.pt --split test
+python -m nathtr.benchmark                 # speed only, works without a trained checkpoint
 python -m nathtr.predict runs/nat_htr/highres.pt line.png
 ```
 

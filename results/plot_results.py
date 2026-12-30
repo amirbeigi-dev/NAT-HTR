@@ -26,7 +26,7 @@ def main():
             ax.barh([1, 0], values, height=0.5, color=[accent, quiet])
             for y, value in zip([1, 0], values):
                 ax.text(value + max(values) * 0.02, y, form.format(value), va="center", color=ink, fontsize=12)
-            ax.set_yticks([1, 0], ["NAT-HTR", "TrOCR"], color=ink, fontsize=12)
+            ax.set_yticks([1, 0], ["NAT-HTR", "TrOCR" if "error" in title else "TrOCR, cache off"], color=ink, fontsize=12)
             ax.set_title(title, loc="left", color=ink, fontsize=13)
             ax.set_xlim(0, max(values) * 1.15)
             ax.set_xticks([])

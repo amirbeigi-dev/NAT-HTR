@@ -1,8 +1,11 @@
+from types import SimpleNamespace
+
 import pytest
 import torch
 from conftest import tiny_encoder
 
 from nathtr import checkpoint
+from nathtr.benchmark import compare
 from nathtr.data import LineDataset
 from nathtr.evaluate import evaluate, measure_speed
 from nathtr.model import EXITS, ViTCtcBaseline
@@ -70,3 +73,23 @@ def test_speed_needs_measured_batches(batch):
 def test_baseline_shape():
     out = ViTCtcBaseline(9, encoder=tiny_encoder())(torch.zeros(2, 3, 32, 32))
     assert out["logits"].shape == (2, 4, 9)
+
+
+def test_benchmark_times_the_same_lines_with_cache_off_and_on(model, vocab, rows, data_cfg):
+    calls = []
+
+    class FakeTrocr(torch.nn.Module):
+        def generate(self, pixels, use_cache, **_):
+            calls.append((tuple(pixels.shape), use_cache))
+            return torch.zeros(len(pixels), 3, dtype=torch.long)
+
+    class FakeProcessor:
+        def __call__(self, images, return_tensors):
+            return SimpleNamespace(pixel_values=torch.zeros(len(images), 3, 8, 8))
+
+        def batch_decode(self, ids, skip_special_tokens):
+            return [""] * len(ids)
+
+    result = compare(model, vocab, FakeTrocr(), FakeProcessor(), rows, data_cfg, "cpu", batches=1, warmup=1)
+    assert calls == [((2, 3, 8, 8), False)] * 2 + [((2, 3, 8, 8), True)] * 2
+    assert result["speedup_cache_on"] == pytest.approx(result["trocr_cache_on"] / result["nat_htr"])
