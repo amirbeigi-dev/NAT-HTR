@@ -1,0 +1,10 @@
+{
+  "source": "notebooks/benchmark.ipynb on Colab, 30 December 2026. One run, 200 IAM test images after warm-up. NAT-HTR had untrained weights, which does not change the size of the computation.",
+  "device": "Tesla T4",
+  "batch_size": 4,
+  "ms_per_image": {
+    "nat_htr": 60.9955944899997,
+    "trocr_cache_on": 90.7740029149997,
+    "trocr_cache_off": 175.25676163499983
+  }
+}

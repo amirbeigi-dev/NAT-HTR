@@ -6,24 +6,38 @@ I built it for a deep learning course to find out what this trade costs in accur
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="results/comparison-dark.png">
-  <img src="results/comparison-light.png" alt="NAT-HTR: 6.44% character error rate, 16.4 ms per image. TrOCR with its decoder cache off: 4.72%, 63.0 ms.">
+  <img src="results/comparison-light.png" alt="Character error rate: NAT-HTR 6.44%, TrOCR 4.72%. Time per image on a T4: NAT-HTR 61.0 ms, TrOCR 90.8 ms with its decoder cache on and 175.3 ms with it off.">
 </picture>
 
 ## Results
 
+### Accuracy
+
 IAM test set, 2,915 lines, greedy decoding:
 
-| Model | Character error rate | Word error rate | Time per image |
-| --- | ---: | ---: | ---: |
-| TrOCR base, handwritten (cache off) | 4.72% | 11.63% | 63.0 ms |
-| **NAT-HTR V3.1** | **6.44%** | **22.06%** | **16.4 ms** |
-| ViT + one CTC head | 13.73% | 42.49% | not measured the same way |
+| Model | Character error rate | Word error rate |
+| --- | ---: | ---: |
+| TrOCR base, handwritten | 4.72% | 11.63% |
+| **NAT-HTR V3.1** | **6.44%** | **22.06%** |
+| ViT + one CTC head | 13.73% | 42.49% |
 
 NAT-HTR makes more mistakes than TrOCR, especially at word level.
 
-**The two times are not a fair speed comparison yet.** They were measured on an NVIDIA L4 over 200 images in batches of 4, with TrOCR's published settings. Those settings turn its decoder cache off, so it repeats work for every token. With the cache on, the gap will be smaller. `python -m nathtr.benchmark` times both settings; it has not been run on a GPU yet. You can [run it on Colab](https://colab.research.google.com/github/amirbeigi-dev/NAT-HTR/blob/main/notebooks/benchmark.ipynb).
+### Speed
 
-The numbers come from the [original notebooks](notebooks/); all of them are in [`results/reported.json`](results/reported.json).
+Tesla T4, 200 test images in batches of 4:
+
+| Model | Time per image | Compared with NAT-HTR |
+| --- | ---: | ---: |
+| **NAT-HTR V3.1** | **61.0 ms** | |
+| TrOCR, decoder cache on | 90.8 ms | about 1.5 times slower |
+| TrOCR, decoder cache off | 175.3 ms | about 2.9 times slower |
+
+The cache lets TrOCR reuse its work on earlier tokens instead of repeating it. It does not change the text. TrOCR's published settings leave it off, so **1.5 times is the fair comparison**.
+
+This was one run, with untrained NAT-HTR weights, which need the same computation as trained ones. The ratio will differ on other GPUs. You can [repeat it on Colab](https://colab.research.google.com/github/amirbeigi-dev/NAT-HTR/blob/main/notebooks/benchmark.ipynb).
+
+The accuracy figures come from the [original notebooks](notebooks/) and are in [`results/reported.json`](results/reported.json). The speed run is in [`results/speed_t4.json`](results/speed_t4.json). The original notebooks also timed both models on an NVIDIA L4, with TrOCR's cache off: 16.4 and 63.0 ms.
 
 ## How it works
 
