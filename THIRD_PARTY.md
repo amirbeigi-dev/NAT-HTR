@@ -33,4 +33,4 @@ The model was trained on the [IAM Handwriting Database](https://fki.tic.heia-fr.
 ## Fonts
 
 - Geist and Geist Mono, used by the app: SIL Open Font License 1.1, in [`src/nathtr/app/static/fonts/LICENSE`](src/nathtr/app/static/fonts/LICENSE).
-- The sample lines are pictures set in Homemade Apple (Apache License 2.0), Cedarville Cursive, La Belle Aurore and Nothing You Could Do (SIL Open Font License 1.1). The fonts themselves are not included.
+- The sample lines are pictures set in Homemade Apple (Apache License 2.0), Cedarville Cursive, La Belle Aurore and Nothing You Could Do (SIL Open Font License 1.1). The letter in one README screenshot is set in Kalam (SIL Open Font License 1.1). The fonts themselves are not included.

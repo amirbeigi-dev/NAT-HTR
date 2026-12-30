@@ -93,6 +93,20 @@ These weights are the checkpoint with the lowest validation error, stored in hal
 
 The sample lines on the page are set in handwriting fonts, not written by hand. Letter positions come from the CTC output, so they are close to the ink but not exact.
 
+### Examples
+
+These are screenshots of the app running with the released weights and TrOCR on a CPU. They show four of the six colour themes. The writing is set in handwriting fonts.
+
+| Read correctly | Two mistakes |
+| --- | --- |
+| ![The app reads "Results from the second trial were better." correctly.](docs/app-notes.webp) | ![The app reads "I found your letter" as "A found yourletter" and marks the A as uncertain.](docs/app-letter.webp) |
+| Both models read the line correctly. | NAT-HTR reads "I" as "A", with 62% certainty and "I" as its second choice. It also misses the space in "your letter". TrOCR gets both right. |
+
+| One mistake | One line chosen from a page |
+| --- | --- |
+| ![The app reads the comma after "twice" as the letter n.](docs/app-garden.webp) | ![The app reads the time 18:45 as 18,45 in a line cut from a letter.](docs/app-page.webp) |
+| NAT-HTR reads the comma as "n" with 90% certainty, so a high figure does not always mean a correct letter. TrOCR reads the comma but misses the full stop. | The line was marked with a box on a picture of a whole letter. Both models misread the colon in "18:45". |
+
 ## Limitations
 
 - The TrOCR encoder had already been fine-tuned on IAM before this project, so the results do not show how the model would do on other handwriting.
