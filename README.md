@@ -72,9 +72,13 @@ python -m nathtr.benchmark                 # speed only, works without a trained
 python -m nathtr.predict runs/nat_htr/highres.pt line.png
 ```
 
-Training downloads the [IAM line dataset](https://huggingface.co/datasets/Teklia/IAM-line) and the TrOCR weights from Hugging Face. The trained weights are a separate file, `nat-htr-v3.1.pt` (185 MB).
+Training downloads the [IAM line dataset](https://huggingface.co/datasets/Teklia/IAM-line) and the TrOCR weights from Hugging Face. The trained weights, `nat-htr-v3.1.pt` (185 MB), are on the [releases page](https://github.com/amirbeigi-dev/NAT-HTR/releases).
 
 ## App
+
+![The app reading a sample line. NAT-HTR misreads "leaves" as "leavers" and marks the extra letter as uncertain; TrOCR reads the line correctly.](docs/app.webp)
+
+Download `nat-htr-v3.1.pt` from the [releases page](https://github.com/amirbeigi-dev/NAT-HTR/releases), then:
 
 ```bash
 pip install -e ".[app]"
@@ -85,7 +89,7 @@ This opens a page on your own computer. Open an image, paste one, or write a lin
 
 The model was trained on tightly cut lines, so the app first cuts the empty margins and stretches the contrast. On 80 validation lines with margins added, this brought character errors from 6.1% down to 4.3%. On lines that were already cut, errors were 4.6% with this step and 4.3% without it.
 
-These weights are the checkpoint with the lowest validation error, stored in half precision. They get 6.41% of characters and 21.92% of words wrong on the IAM test set. The table above comes from another checkpoint of the same run (6.44%).
+These weights are the checkpoint with the lowest validation error, stored in half precision. They get 6.41% of characters and 21.9% of words wrong on the IAM test set ([`results/release_weights.json`](results/release_weights.json)). The table above comes from another checkpoint of the same run (6.44%).
 
 The sample lines on the page are set in handwriting fonts, not written by hand. Letter positions come from the CTC output, so they are close to the ink but not exact.
 
@@ -104,4 +108,4 @@ The IAM Handwriting Database is by U.-V. Marti and H. Bunke (*The IAM-database: 
 
 ## License
 
-The code is under the [MIT License](LICENSE). The IAM data and the TrOCR weights have their own terms. The trained weights were made with IAM, which is for non-commercial research.
+The code is under the [MIT License](LICENSE). The trained weights are not: they build on TrOCR (MIT, Microsoft) and were trained on IAM, which is for non-commercial research only. See [THIRD_PARTY.md](THIRD_PARTY.md).

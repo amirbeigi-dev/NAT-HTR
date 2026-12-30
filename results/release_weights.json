@@ -1,0 +1,48 @@
+{
+  "file": "nat-htr-v3.1.pt",
+  "sha256": "a44362acf4c265e7c62f57b13c25d573856e4d3cc34ffb8b01eb1a5fc693f9c5",
+  "source": "python -m nathtr.evaluate nat-htr-v3.1.pt --split test, on a CPU, 30 December 2026. The validation figure is from a Colab run of the same weights.",
+  "validation": {
+    "final": {
+      "cer": 0.04418405666207159,
+      "wer": 0.169438202247191
+    }
+  },
+  "test": {
+    "q1": {
+      "cer": 0.15692393424352188,
+      "wer": 0.4748370676024835
+    },
+    "q2": {
+      "cer": 0.07013493611431756,
+      "wer": 0.2380548378388801
+    },
+    "q3": {
+      "cer": 0.06439517573538192,
+      "wer": 0.22073965523890324
+    },
+    "base": {
+      "cer": 0.06406878159455479,
+      "wer": 0.21911997223400562
+    },
+    "final": {
+      "cer": 0.06406878159455479,
+      "wer": 0.21911997223400562
+    },
+    "oracle": {
+      "cer": 0.06071727102654938,
+      "wer": 0.21025027958813775
+    }
+  },
+  "app_preparation": {
+    "source": "Every 12th validation line, 80 in all. Margins: 15% wider and 60% taller, filled with the paper colour.",
+    "margins_added": {
+      "as_given": 0.0612,
+      "cut_and_contrast": 0.0432
+    },
+    "already_cut": {
+      "as_given": 0.0432,
+      "cut_and_contrast": 0.0461
+    }
+  }
+}
