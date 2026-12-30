@@ -83,6 +83,8 @@ python -m nathtr.app nat-htr-v3.1.pt --compare
 
 This opens a page on your own computer. Open an image, paste one, or write a line by hand. The page shows each letter below the ink, how sure the model is, and what else it considered. With `--compare` it also runs TrOCR, times both, and replays them in slow motion. Images stay in memory and are not saved.
 
+The model was trained on tightly cut lines, so the app first cuts the empty margins and stretches the contrast. On 80 validation lines with margins added, this brought character errors from 6.1% down to 4.3%. On lines that were already cut, errors were 4.6% with this step and 4.3% without it.
+
 These weights are the checkpoint with the lowest validation error, stored in half precision. They get 6.41% of characters and 21.92% of words wrong on the IAM test set. The table above comes from another checkpoint of the same run (6.44%).
 
 The sample lines on the page are set in handwriting fonts, not written by hand. Letter positions come from the CTC output, so they are close to the ink but not exact.
@@ -102,4 +104,4 @@ The IAM Handwriting Database is by U.-V. Marti and H. Bunke (*The IAM-database: 
 
 ## License
 
-The code is under the [MIT License](LICENSE). The IAM data and the TrOCR weights have their own terms.
+The code is under the [MIT License](LICENSE). The IAM data and the TrOCR weights have their own terms. The trained weights were made with IAM, which is for non-commercial research.

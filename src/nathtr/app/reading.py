@@ -4,20 +4,58 @@ from __future__ import annotations
 
 import time
 
+import numpy as np
 import torch
-from PIL import Image, ImageOps
+from PIL import Image, ImageFilter, ImageOps
 
 from ..data import Collator
 from ..text import BLANK, CharVocab
 
 
-def prepare(image: Image.Image) -> Image.Image:
-    """Turn a phone photo upright and stretch its contrast, closer to the scans used in training."""
+def ink_box(grey: Image.Image) -> tuple[int, int, int, int]:
+    """Left, top, right and bottom of the writing, or of the whole image when no writing stands out."""
+    whole = (0, 0, *grey.size)
+    scale = max(8, grey.height // 32)
+    small = grey.resize([max(1, side // scale) for side in grey.size])
+    paper = small.filter(ImageFilter.MaxFilter(5)).filter(ImageFilter.GaussianBlur(6)).resize(grey.size)
+    # Dividing by the paper around each pixel keeps shadows in a photo from counting as ink.
+    shade = np.clip(np.asarray(grey, float) / np.maximum(np.asarray(paper, float), 1), 0, 1)
+    ink = shade < min(0.8, (shade.min() + 1) / 2 + 0.05)
+    rows, columns = (np.flatnonzero(ink.sum(axis) >= 2) for axis in (1, 0))
+    if len(rows) < 3 or len(columns) < 3:
+        return whole
+    pad = max(4, round(0.12 * (rows[-1] - rows[0])))
+    return (
+        max(0, int(columns[0]) - pad), max(0, int(rows[0]) - pad),
+        min(grey.width, int(columns[-1]) + pad + 1), min(grey.height, int(rows[-1]) + pad + 1),
+    )
+
+
+def prepare(image: Image.Image) -> tuple[Image.Image, tuple[float, float]]:
+    """Turn a photo upright, cut the empty margins and stretch the contrast, closer to the training scans.
+
+    Also returns where the cut starts and ends, as fractions of the original width.
+    """
     image = ImageOps.exif_transpose(image)
     if image.mode in ("RGBA", "LA", "PA") or "transparency" in image.info:
         image = image.convert("RGBA")
         image = Image.alpha_composite(Image.new("RGBA", image.size, "white"), image)
-    return ImageOps.autocontrast(image.convert("L"), cutoff=1).convert("RGB")
+    grey = image.convert("L")
+    box = ink_box(grey)
+    ready = ImageOps.autocontrast(grey.crop(box), cutoff=1).convert("RGB")
+    return ready, (box[0] / grey.width, box[2] / grey.width)
+
+
+def place(reading: dict, span: tuple[float, float]) -> dict:
+    """Move positions found in the cut image back to the original one."""
+    left, right = span
+    per_width = len(reading["trace"]) / (right - left)
+    before, after = round(left * per_width), round((1 - right) * per_width)
+    return {
+        **reading,
+        "chars": [{**c, "x": left + c["x"] * (right - left)} for c in reading["chars"]],
+        "trace": [0.0] * before + reading["trace"] + [0.0] * after,
+    }
 
 
 def align(logits: torch.Tensor, vocab: CharVocab, others: int = 3) -> dict:

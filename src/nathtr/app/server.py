@@ -11,7 +11,7 @@ from fastapi.staticfiles import StaticFiles
 from PIL import Image, UnidentifiedImageError
 from starlette.concurrency import run_in_threadpool
 
-from .reading import prepare
+from .reading import place, prepare
 
 STATIC = Path(__file__).parent / "static"
 MAX_BYTES = 15_000_000
@@ -36,9 +36,9 @@ def create_app(reader, compare=None, device: str = "cpu") -> FastAPI:
     lock = threading.Lock()  # one line at a time, so the times stay honest
 
     def read(data: bytes) -> dict:
-        image = prepare(open_image(data))
+        image, span = prepare(open_image(data))
         with lock:
-            result = reader(image)
+            result = place(reader(image), span)
             if compare:
                 result["trocr"] = compare(image)
         return result

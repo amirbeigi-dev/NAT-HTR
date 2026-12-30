@@ -5,7 +5,7 @@ import torch
 from fastapi.testclient import TestClient
 from PIL import Image
 
-from nathtr.app.reading import NatReader, TrocrReader, align, prepare
+from nathtr.app.reading import NatReader, TrocrReader, align, place, prepare
 from nathtr.app.server import create_app
 from nathtr.predict import predict
 from nathtr.text import CharVocab, greedy_decode
@@ -56,10 +56,31 @@ def test_reader_gives_the_same_text_as_predict(model, vocab, data_cfg, rows):
 
 
 def test_prepare_puts_transparent_images_on_white():
-    image = Image.new("RGBA", (40, 20), (0, 0, 0, 0))
-    image.paste((0, 0, 0, 255), (5, 5, 15, 15))
-    out = prepare(image)
-    assert out.getpixel((30, 10)) == (255, 255, 255) and out.getpixel((10, 10)) == (0, 0, 0)
+    image = Image.new("RGBA", (400, 200), (0, 0, 0, 0))
+    image.paste((0, 0, 0, 255), (180, 90, 220, 110))
+    out, _ = prepare(image)
+    assert out.getpixel((0, 0)) == (255, 255, 255)
+    assert out.getpixel((out.width // 2, out.height // 2)) == (0, 0, 0)
+
+
+def test_prepare_cuts_empty_margins_from_an_uneven_photo():
+    image = Image.linear_gradient("L").resize((800, 300)).point(lambda v: 150 + v // 3)  # a shaded page
+    for x in range(200, 600, 40):
+        image.paste(40, (x, 130, x + 8, 170))
+    out, (left, right) = prepare(image)
+    assert 190 <= left * 800 <= 200 and 568 <= right * 800 <= 580
+    assert out.height < 60
+
+
+def test_prepare_keeps_a_blank_page_whole():
+    out, span = prepare(Image.new("L", (300, 60), "white"))
+    assert out.size == (300, 60) and span == (0, 1)
+
+
+def test_place_moves_letters_back_to_the_full_image():
+    out = place({"text": "a", "chars": [{"c": "a", "x": 0.5}], "trace": [1.0] * 50}, (0.2, 0.7))
+    assert out["chars"][0]["x"] == pytest.approx(0.45)
+    assert len(out["trace"]) == 100 and out["trace"].index(1.0) == 20
 
 
 def test_trocr_reader_times_each_piece():

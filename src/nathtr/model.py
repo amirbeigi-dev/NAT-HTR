@@ -32,9 +32,13 @@ def load_trocr_encoder(name: str) -> nn.Module:
 
 def empty_trocr_encoder(name: str) -> nn.Module:
     """The same encoder without its weights, for loading a trained NAT-HTR over it."""
-    from transformers import AutoConfig, AutoModel
+    from transformers import AutoConfig, AutoModel, ViTConfig
 
-    return AutoModel.from_config(AutoConfig.from_pretrained(name).encoder)
+    if name == "microsoft/trocr-base-handwritten":  # known, so reading a line needs no download
+        config = ViTConfig(image_size=384, qkv_bias=False)
+    else:
+        config = AutoConfig.from_pretrained(name).encoder
+    return AutoModel.from_config(config)
 
 
 class TemporalConvBlock(nn.Module):
