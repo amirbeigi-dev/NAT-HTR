@@ -72,7 +72,7 @@ python -m nathtr.benchmark                 # speed only, works without a trained
 python -m nathtr.predict runs/nat_htr/highres.pt line.png
 ```
 
-Training downloads the [IAM line dataset](https://huggingface.co/datasets/Teklia/IAM-line) and the TrOCR weights from Hugging Face. Trained NAT-HTR weights are not included yet.
+Training downloads the [IAM line dataset](https://huggingface.co/datasets/Teklia/IAM-line) and the TrOCR weights from Hugging Face. The trained weights are a separate file, `nat-htr-v3.1.pt` (185 MB).
 
 ## App
 
@@ -83,7 +83,9 @@ python -m nathtr.app nat-htr-v3.1.pt --compare
 
 This opens a page on your own computer. Open an image, paste one, or write a line by hand. The page shows each letter below the ink, how sure the model is, and what else it considered. With `--compare` it also runs TrOCR, times both, and replays them in slow motion. Images stay in memory and are not saved.
 
-Letter positions come from the CTC output, so they are close to the ink but not exact.
+These weights are the checkpoint with the lowest validation error, stored in half precision. They get 6.41% of characters and 21.92% of words wrong on the IAM test set. The table above comes from another checkpoint of the same run (6.44%).
+
+The sample lines on the page are set in handwriting fonts, not written by hand. Letter positions come from the CTC output, so they are close to the ink but not exact.
 
 ## Limitations
 

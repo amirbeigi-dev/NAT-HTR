@@ -90,7 +90,8 @@ h2{margin:0 0 14px;font-size:15px;font-weight:500;letter-spacing:-.005em;display
 .lnk{color:var(--main);min-height:32px;font-size:14px}.lnk:hover{color:var(--ink)}
 
 .strip{border-top:1px solid var(--line)}
-.strip .w{display:flex;gap:12px;padding-block:14px 16px;overflow-x:auto;scrollbar-width:thin;scrollbar-color:var(--line) transparent}
+.strip p{margin:0 auto;padding-top:12px;color:var(--soft);font-size:14px}
+.strip div{display:flex;gap:12px;padding-block:10px 16px;overflow-x:auto;scrollbar-width:thin;scrollbar-color:var(--line) transparent}
 .strip button{height:62px;flex:1 0 220px;max-width:340px;border-radius:7px;overflow:hidden;opacity:.5;background:#f0f1ee;transition:opacity .15s,box-shadow .15s}
 .strip button:hover{opacity:.85}.strip button[aria-pressed=true]{opacity:1;box-shadow:0 0 0 2px var(--bg),0 0 0 4px var(--main)}
 [data-palette=daylight] .strip button{opacity:.75;box-shadow:0 0 0 1px var(--line)}[data-palette=daylight] .strip button[aria-pressed=true]{opacity:1;box-shadow:0 0 0 2px var(--bg),0 0 0 4px var(--main)}
