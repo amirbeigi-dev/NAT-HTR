@@ -9,7 +9,6 @@ from conftest import tiny_encoder
 from nathtr import checkpoint
 from nathtr.benchmark import compare
 from nathtr.data import LineDataset
-from nathtr.demo import app
 from nathtr.evaluate import evaluate, measure_speed
 from nathtr.model import EXITS, ViTCtcBaseline
 from nathtr.predict import predict
@@ -81,19 +80,6 @@ def test_exported_weights_give_nearly_the_same_output(model, batch, vocab, data_
     expected = model.eval()(batch.pixel_values, batch.image_widths)["ctc_logits"]
     actual = loaded(batch.pixel_values, batch.image_widths)["ctc_logits"]
     assert torch.allclose(actual, expected, atol=0.01)
-
-
-def test_demo_reads_an_image_and_accepts_none(model, vocab, data_cfg, rows):
-    read = app(model.eval(), vocab, data_cfg)
-    assert read(None) == ("", "")
-    text, note = read(rows[0]["image"].convert("RGBA"))
-    assert isinstance(text, str) and note.endswith("ms")
-
-
-def test_demo_compares_two_readers(model, vocab, data_cfg, rows):
-    read = app(model.eval(), vocab, data_cfg, other=lambda image: "the cat")
-    assert read(None) == ("", "", "", "")
-    assert read(rows[0]["image"])[2] == "the cat"
 
 
 def test_ema_context_restores_live_weights(model):

@@ -74,12 +74,16 @@ python -m nathtr.predict runs/nat_htr/highres.pt line.png
 
 Training downloads the [IAM line dataset](https://huggingface.co/datasets/Teklia/IAM-line) and the TrOCR weights from Hugging Face. Trained NAT-HTR weights are not included yet.
 
-With a trained checkpoint, this opens a page where you upload a line and see what NAT-HTR and TrOCR read:
+## App
 
 ```bash
-pip install -e ".[demo]"
-python -m nathtr.demo runs/nat_htr/highres.pt --compare
+pip install -e ".[app]"
+python -m nathtr.app nat-htr-v3.1.pt --compare
 ```
+
+This opens a page on your own computer. Open an image, paste one, or write a line by hand. The page shows each letter below the ink, how sure the model is, and what else it considered. With `--compare` it also runs TrOCR, times both, and replays them in slow motion. Images stay in memory and are not saved.
+
+Letter positions come from the CTC output, so they are close to the ink but not exact.
 
 ## Limitations
 
